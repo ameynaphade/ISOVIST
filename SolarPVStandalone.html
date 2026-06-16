@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solar PV ROI Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #F5F2ED; color: #3C3633; }
+        .accent-yellow { color: #FCC30B; }
+        .bg-accent-yellow { background-color: #FCC30B; }
+        .bg-dark { background-color: #3C3633; }
+        .border-soft { border-color: rgba(60, 54, 51, 0.1); }
+        input[type="range"] { accent-color: #FCC30B; }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+    <div class="max-w-6xl mx-auto space-y-10">
+        <!-- Header -->
+        <header class="flex items-center gap-4 border-b border-soft pb-6">
+            <div class="w-12 h-12 bg-accent-yellow rounded flex items-center justify-center shadow-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            </div>
+            <div>
+                <h1 class="text-2xl font-black uppercase tracking-tighter">Solar ROI Master</h1>
+                <p class="text-[10px] font-bold uppercase tracking-widest opacity-40">Financial & Generation Analytics Engine</p>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            <!-- Inputs Panel -->
+            <aside class="lg:col-span-4 space-y-8">
+                <div class="bg-white p-8 rounded shadow-xl border border-soft space-y-8">
+                    <h2 class="text-xs font-black uppercase tracking-widest border-b border-soft pb-4 mb-6">System Configurator</h2>
+                    
+                    <div class="space-y-6">
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <label class="text-[10px] font-black uppercase tracking-widest opacity-60">Roof Area: <span id="areaVal">50</span> m²</label>
+                            </div>
+                            <input type="range" id="area" min="10" max="200" value="50" class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <label class="text-[10px] font-black uppercase tracking-widest opacity-60">Peak Sun: <span id="sunVal">4.5</span> h/day</label>
+                            </div>
+                            <input type="range" id="sunHours" min="2.5" max="7.0" step="0.1" value="4.5" class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <label class="text-[10px] font-black uppercase tracking-widest opacity-60">Elec. Rate: $<span id="rateVal">0.15</span>/kWh</label>
+                            </div>
+                            <input type="range" id="rate" min="0.05" max="0.40" step="0.01" value="0.15" class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black uppercase tracking-widest opacity-60">Panel Technology</label>
+                            <select id="tech" class="w-full p-3 bg-gray-50 border border-soft rounded text-xs font-bold outline-none focus:border-yellow-400">
+                                <option value="0.21">Premium Mono (21%)</option>
+                                <option value="0.16">Standard Poly (16%)</option>
+                                <option value="0.12">Thin-Film (12%)</option>
+                            </select>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black uppercase tracking-widest opacity-60">System Architecture</label>
+                            <select id="arch" class="w-full p-3 bg-gray-50 border border-soft rounded text-xs font-bold outline-none focus:border-yellow-400">
+                                <option value="1.0">Grid-Tied (Standard)</option>
+                                <option value="1.5">Off-Grid (Battery Storage)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Roof Visualizer -->
+                <div class="bg-dark p-8 rounded shadow-xl space-y-6 overflow-hidden">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-[10px] font-black uppercase tracking-widest text-accent-yellow">Roof Layout Preview</h3>
+                        <span id="panelCount" class="text-[8px] font-bold text-white/40 uppercase tracking-widest">0 Panels Est.</span>
+                    </div>
+                    <div id="roofGrid" class="aspect-square bg-[#2a2624] rounded border border-white/5 relative p-4 grid grid-cols-6 gap-1">
+                        <!-- Panels injected here -->
+                    </div>
+                    <p class="text-[8px] text-white/20 font-bold uppercase tracking-widest text-center">
+                        Approximate layout based on usable area
+                    </p>
+                </div>
+            </aside>
+
+            <!-- Results Panel -->
+            <main class="lg:col-span-8 space-y-10" id="reportContent">
+                <div class="flex justify-between items-center bg-white p-4 rounded shadow-sm border border-soft">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-accent-yellow rounded flex items-center justify-center text-dark">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                        </div>
+                        <h3 class="text-xs font-black uppercase tracking-widest">Solar PV Generation Report</h3>
+                    </div>
+                    <button id="downloadBtn" class="px-4 py-2 bg-dark text-white rounded text-[9px] font-black uppercase tracking-widest flex items-center gap-2 hover:bg-gray-700 transition-all">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Download Report
+                    </button>
+                </div>
+                <!-- Metrics Grid -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-accent-yellow p-6 rounded shadow-lg">
+                        <p class="text-[8px] font-black uppercase tracking-widest opacity-60 mb-1">Capacity</p>
+                        <p class="text-2xl font-black"><span id="resCapacity">0</span> <small class="text-xs">kW</small></p>
+                    </div>
+                    <div class="bg-dark p-6 rounded shadow-lg text-white">
+                        <p class="text-[8px] font-black uppercase tracking-widest text-accent-yellow mb-1">Annual Gen</p>
+                        <p class="text-2xl font-black"><span id="resGen">0</span> <small class="text-xs">kWh</small></p>
+                    </div>
+                    <div class="bg-white p-6 rounded border border-soft shadow-sm">
+                        <p class="text-[8px] font-black uppercase tracking-widest opacity-40 mb-1">Est. Cost</p>
+                        <p class="text-2xl font-black">$<span id="resCost">0</span></p>
+                    </div>
+                    <div class="bg-green-600 p-6 rounded shadow-lg text-white">
+                        <p class="text-[8px] font-black uppercase tracking-widest opacity-60 mb-1">Payback</p>
+                        <p class="text-2xl font-black"><span id="resPayback">0</span> <small class="text-xs">Yrs</small></p>
+                    </div>
+                </div>
+
+                <!-- Chart Container -->
+                <div class="bg-white p-8 rounded shadow-2xl border border-soft">
+                    <div class="flex justify-between items-center mb-8">
+                        <h3 class="text-xs font-black uppercase tracking-widest">25-Year Financial Projection</h3>
+                        <span class="text-[8px] font-bold uppercase tracking-widest opacity-30">Cumulative Cash Flow ($)</span>
+                    </div>
+                    <div class="h-[400px]">
+                        <canvas id="roiChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Footer Info -->
+                <div class="p-6 bg-white/50 border border-soft rounded flex items-center gap-6">
+                    <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-green-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-black uppercase tracking-widest">Environmental Impact</h4>
+                        <p class="text-[10px] font-bold opacity-40 uppercase tracking-widest leading-relaxed">
+                            Your system will offset approximately <span id="resCO2" class="text-dark font-black">0</span> tons of CO₂ annually, equivalent to planting <span id="resTrees" class="text-dark font-black">0</span> mature trees.
+                        </p>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('roiChart').getContext('2d');
+        let roiChart;
+
+        function updateCalculations() {
+            // Inputs
+            const area = parseFloat(document.getElementById('area').value);
+            const sunHours = parseFloat(document.getElementById('sunHours').value);
+            const rate = parseFloat(document.getElementById('rate').value);
+            const efficiency = parseFloat(document.getElementById('tech').value);
+            const multiplier = parseFloat(document.getElementById('arch').value);
+
+            // Update Labels
+            document.getElementById('areaVal').innerText = area;
+            document.getElementById('sunVal').innerText = sunHours;
+            document.getElementById('rateVal').innerText = rate.toFixed(2);
+
+            // Logic
+            const capacity = area * efficiency;
+            const annualGen = capacity * sunHours * 365 * 0.78;
+            const cost = capacity * 2800 * multiplier;
+            const annualSavings = annualGen * rate;
+            const payback = annualSavings > 0 ? cost / annualSavings : 0;
+            const co2 = (annualGen * 0.82) / 1000;
+            const trees = Math.round(co2 * 45);
+
+            // Update Metrics
+            document.getElementById('resCapacity').innerText = capacity.toFixed(1);
+            document.getElementById('resGen').innerText = Math.round(annualGen).toLocaleString();
+            document.getElementById('resCost').innerText = Math.round(cost).toLocaleString();
+            document.getElementById('resPayback').innerText = payback.toFixed(1);
+            document.getElementById('resCO2').innerText = co2.toFixed(1);
+            document.getElementById('resTrees').innerText = trees;
+
+            // Roof Visualizer
+            const panelArea = 1.0 * 1.7;
+            const numPanels = Math.floor(area / panelArea);
+            const panelsToDisplay = Math.min(numPanels, 48);
+            document.getElementById('panelCount').innerText = `${numPanels} Panels Est.`;
+            
+            const roofGrid = document.getElementById('roofGrid');
+            roofGrid.innerHTML = '';
+            for(let i=0; i<panelsToDisplay; i++) {
+                const panel = document.createElement('div');
+                panel.className = 'aspect-[1/1.7] bg-[#1a1a1a] border border-[#FCC30B]/30 rounded-[1px] relative overflow-hidden';
+                panel.innerHTML = `
+                    <div class="w-full h-[1px] bg-white/5 absolute top-1/4"></div>
+                    <div class="w-full h-[1px] bg-white/5 absolute top-2/4"></div>
+                    <div class="w-full h-[1px] bg-white/5 absolute top-3/4"></div>
+                `;
+                roofGrid.appendChild(panel);
+            }
+            if(numPanels > panelsToDisplay) {
+                const more = document.createElement('div');
+                more.className = 'absolute inset-0 flex items-center justify-center bg-[#3C3633]/80 backdrop-blur-[2px]';
+                more.innerHTML = `<span class="text-[10px] font-black text-white uppercase tracking-widest">+${numPanels - panelsToDisplay} More Panels</span>`;
+                roofGrid.appendChild(more);
+            }
+
+            // Chart Data
+            const labels = Array.from({length: 26}, (_, i) => `Year ${i}`);
+            const statusQuoData = Array.from({length: 26}, (_, i) => -(i * annualSavings));
+            const solarRoiData = Array.from({length: 26}, (_, i) => -cost + (i * annualSavings));
+
+            if (roiChart) roiChart.destroy();
+
+            roiChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Status Quo (Utility Cost)',
+                            data: statusQuoData,
+                            borderColor: '#E5243B',
+                            backgroundColor: 'rgba(229, 36, 59, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Solar ROI (Cumulative Cash Flow)',
+                            data: solarRoiData,
+                            borderColor: '#4C9F38',
+                            backgroundColor: 'rgba(76, 159, 56, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { font: { weight: 'bold', size: 10 } } }
+                    },
+                    scales: {
+                        y: { 
+                            ticks: { callback: (value) => '$' + value.toLocaleString(), font: { size: 10 } },
+                            grid: { color: 'rgba(0,0,0,0.05)' }
+                        },
+                        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        async function downloadReport() {
+            const element = document.getElementById('reportContent');
+            const btn = document.getElementById('downloadBtn');
+            btn.innerText = 'Generating...';
+            btn.disabled = true;
+
+            try {
+                const dataUrl = await htmlToImage.toPng(element, { 
+                    quality: 0.95,
+                    pixelRatio: 2,
+                    backgroundColor: '#F5F2ED'
+                });
+                
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const imgProps = pdf.getImageProperties(dataUrl);
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+                
+                pdf.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                pdf.save(`Solar_PV_Report_${Date.now()}.pdf`);
+            } catch (error) {
+                console.error('Report generation failed:', error);
+            } finally {
+                btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download Report`;
+                btn.disabled = false;
+            }
+        }
+
+        // Event Listeners
+        ['area', 'sunHours', 'rate', 'tech', 'arch'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updateCalculations);
+        });
+
+        document.getElementById('downloadBtn').addEventListener('click', downloadReport);
+
+        // Initial Run
+        updateCalculations();
+    </script>
+</body>
+</html>

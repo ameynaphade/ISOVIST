@@ -1,0 +1,6 @@
+{
+  "name": "ISOVIST - Sustainable Architecture Learning",
+  "description": "A specialized learning environment dedicated to the advancement of sustainable architecture and environmental design principles. Featuring Veridian engineering tools and comprehensive SLM modules.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

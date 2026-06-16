@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Rainwater & Groundwater Recharge Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-blue: #0077b6;
+            --secondary-blue: #00b4d8;
+            --accent-cyan: #90e0ef;
+            --bg-gradient: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
+            --glass-bg: rgba(255, 255, 255, 0.25);
+            --glass-border: rgba(255, 255, 255, 0.4);
+            --text-main: #2c3e50;
+            --text-sub: #5d6d7e;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            min-height: 100vh;
+            color: var(--text-main);
+            padding: 20px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Glassmorphism Classes */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        }
+
+        /* Sidebar / Inputs */
+        .sidebar {
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+
+        h1, h2, h3 {
+            color: var(--primary-blue);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            line-height: 1.2;
+            text-align: center;
+        }
+
+        .input-group {
+            margin-bottom: 24px;
+        }
+
+        .input-group h3 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 2px solid var(--accent-cyan);
+            padding-bottom: 5px;
+            margin-bottom: 15px;
+        }
+
+        .field {
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .field label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--text-sub);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .field input, .field select {
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.6);
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .field input:focus, .field select:focus {
+            background: #fff;
+            border-color: var(--primary-blue);
+        }
+
+        .tooltip {
+            cursor: help;
+            color: var(--primary-blue);
+            font-size: 0.8rem;
+        }
+
+        /* Dashboard */
+        .dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* KPI Row */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .kpi-card {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .kpi-card .icon {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .kpi-card .label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: var(--text-sub);
+        }
+
+        .kpi-card .value {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--primary-blue);
+            margin: 5px 0;
+        }
+
+        .kpi-card .unit {
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .kpi-card .desc {
+            font-size: 0.7rem;
+            color: var(--text-sub);
+            margin-top: 5px;
+        }
+
+        /* Middle Row: Content */
+        .content-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 850px) {
+            .content-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-panel {
+            min-height: 350px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .chart-container {
+            width: 100%;
+            max-width: 300px;
+            margin: auto;
+        }
+
+        /* Guidance Section */
+        .guidance-panel h3 {
+            font-size: 1.1rem;
+            border-bottom: 2px solid var(--accent-cyan);
+            padding-bottom: 8px;
+        }
+
+        .suggestion-box {
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 15px;
+            border-left: 5px solid var(--primary-blue);
+        }
+
+        .suggestion-box h4 {
+            font-size: 0.95rem;
+            margin-bottom: 8px;
+            color: var(--primary-blue);
+        }
+
+        .suggestion-box p {
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: var(--text-main);
+        }
+
+        .visual-prompts {
+            margin-top: 20px;
+        }
+
+        .visual-prompts h4 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            color: var(--text-sub);
+            margin-bottom: 10px;
+        }
+
+        .prompt-item {
+            font-size: 0.8rem;
+            background: rgba(0, 119, 182, 0.05);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border: 1px dashed var(--primary-blue);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-blue);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Left Pane: Inputs -->
+    <aside class="sidebar glass-panel">
+        <h1>Advanced RWH & Recharge Dashboard</h1>
+        
+        <div class="input-group">
+            <h3>A. Site Details</h3>
+            <div class="field">
+                <label>Catchment Area (A) <span class="tooltip" title="Net roof or surface area available for collection">ⓘ</span></label>
+                <input type="number" id="catchmentArea" value="200" step="1">
+                <span class="desc" style="font-size: 0.7rem; color: var(--text-sub);">Unit: m²</span>
+            </div>
+            <div class="field">
+                <label>Annual Rainfall (R_annual) <span class="tooltip" title="Average yearly precipitation in your region">ⓘ</span></label>
+                <input type="number" id="annualRainfall" value="800" step="10">
+                <span class="desc" style="font-size: 0.7rem; color: var(--text-sub);">Unit: mm</span>
+            </div>
+            <div class="field">
+                <label>Surface Type (C) <span class="tooltip" title="Runoff coefficient representing water collection efficiency">ⓘ</span></label>
+                <select id="surfaceType">
+                    <option value="0.85">Tiled Roof (0.85)</option>
+                    <option value="0.80">Concrete Roof (0.80)</option>
+                    <option value="0.85">Asphalt Pavement (0.85)</option>
+                    <option value="0.60">Brick Pavement (0.60)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Soil Infiltration Rate (I_soil) <span class="tooltip" title="Speed at which soil absorbs water">ⓘ</span></label>
+                <input type="number" id="soilInfiltration" value="25" step="1">
+                <span class="desc" style="font-size: 0.7rem; color: var(--text-sub);">Unit: mm/hr</span>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <h3>B. Minute Details</h3>
+            <div class="field">
+                <label>First Flush (F_event) <span class="tooltip" title="Millimeters of rain diverted to clean the surface per event">ⓘ</span></label>
+                <input type="number" id="firstFlush" value="1" step="0.1">
+                <span class="desc" style="font-size: 0.7rem; color: var(--text-sub);">Unit: mm</span>
+            </div>
+            <div class="field">
+                <label>Rainfall Events (N_events) <span class="tooltip" title="Estimated significant rainfall days per year">ⓘ</span></label>
+                <input type="number" id="numEvents" value="30" step="1">
+            </div>
+            <div class="field">
+                <label>Filter Efficiency (n_filter) <span class="tooltip" title="Efficiency of the debris/leaf filter before storage">ⓘ</span></label>
+                <input type="number" id="filterEff" value="90" step="1">
+                <span class="desc" style="font-size: 0.7rem; color: var(--text-sub);">Unit: %</span>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <h3>C. System Parameters</h3>
+            <div class="field">
+                <label>Target Dry Period <span class="tooltip" title="Number of days of demand to be met by storage">ⓘ</span></label>
+                <input type="number" id="dryPeriod" value="10" step="1">
+                <span class="desc" style="font-size: 0.7rem; color: var(--text-sub);">Unit: Days</span>
+            </div>
+            <div class="field">
+                <label>Daily Water Demand (D_daily) <span class="tooltip" title="Estimated household/site water usage">ⓘ</span></label>
+                <input type="number" id="dailyDemand" value="500" step="10">
+                <span class="desc" style="font-size: 0.7rem; color: var(--text-sub);">Unit: Liters</span>
+            </div>
+            <div class="field">
+                <label>Pit Media Void Ratio (n) <span class="tooltip" title="Percentage of open space in recharge pit filter material (e.g., gravel)">ⓘ</span></label>
+                <input type="number" id="voidRatio" value="40" step="1">
+                <span class="desc" style="font-size: 0.7rem; color: var(--text-sub);">Unit: %</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Right Pane: Dashboard -->
+    <main class="dashboard">
+        <!-- KPI Row -->
+        <div class="kpi-row">
+            <div class="glass-panel kpi-card">
+                <div class="icon">💧</div>
+                <div class="label">Annual Harvesting Potential</div>
+                <div class="value" id="kpiHarvest">0</div>
+                <div class="unit">Liters / Year</div>
+                <div class="desc">Net available for reuse</div>
+            </div>
+            <div class="glass-panel kpi-card">
+                <div class="icon">📦</div>
+                <div class="label">Recommended Storage</div>
+                <div class="value" id="kpiStorage">0</div>
+                <div class="unit">Liters</div>
+                <div id="storageNote" class="desc">Yield vs Capacity check</div>
+            </div>
+            <div class="glass-panel kpi-card">
+                <div class="icon">⚡</div>
+                <div class="label">Required Recharge Pit Volume</div>
+                <div class="value" id="kpiPit">0</div>
+                <div class="unit">m³ (Storm Handling)</div>
+                <div class="desc">Handing 50mm Design Storm</div>
+            </div>
+            <div class="glass-panel kpi-card">
+                <div class="icon">📈</div>
+                <div class="label">Max Soil Recharge Rate</div>
+                <div class="value" id="kpiRate">0</div>
+                <div class="unit">mm / hr</div>
+                <div class="desc">Infiltration Capability</div>
+            </div>
+        </div>
+
+        <!-- Middle Row -->
+        <div class="content-row">
+            <div class="glass-panel chart-panel">
+                <h3>Annual Water Fate Distribution</h3>
+                <div class="chart-container">
+                    <canvas id="fateChart"></canvas>
+                </div>
+            </div>
+            <div class="glass-panel guidance-panel">
+                <h3>System Design Guidance & Visual Suggestions</h3>
+                <div id="suggestionBox" class="suggestion-box">
+                    <h4>Primary Strategy</h4>
+                    <p id="strategyText">Calculating best approach for your site...</p>
+                </div>
+                <div class="visual-prompts">
+                    <h4>Visual Suggestion & Diagrams</h4>
+                    <div class="diagram-container glass-panel" style="background: rgba(255,255,255,0.4); margin-bottom: 15px; text-align: center;">
+                        <svg viewBox="0 0 400 300" style="width: 100%; max-width: 350px; height: auto;">
+                            <!-- Ground Surface -->
+                            <rect x="50" y="50" width="300" height="10" fill="#a67c52" />
+                            <text x="60" y="40" font-size="10" font-weight="bold">Ground Level</text>
+
+                            <!-- Pit Walls -->
+                            <line x1="100" y1="60" x2="100" y2="250" stroke="#2c3e50" stroke-width="2" stroke-dasharray="4" />
+                            <line x1="300" y1="60" x2="300" y2="250" stroke="#2c3e50" stroke-width="2" stroke-dasharray="4" />
+
+                            <!-- Layers -->
+                            <!-- Coarse Sand Layer -->
+                            <rect x="100" y="60" width="200" height="40" fill="#eee8aa" opacity="0.8" />
+                            <text x="110" y="85" font-size="9" font-weight="bold">Coarse Sand (200mm)</text>
+
+                            <!-- Gravel Layer -->
+                            <rect x="100" y="100" width="200" height="60" fill="#bdc3c7" opacity="0.8" />
+                            <text x="110" y="135" font-size="9" font-weight="bold">Gravel / Aggregates (300mm)</text>
+
+                            <!-- Boulders Layer -->
+                            <rect x="100" y="160" width="200" height="90" fill="#95a5a6" opacity="0.8" />
+                            <text x="110" y="210" font-size="9" font-weight="bold">Boulders (500mm+)</text>
+
+                            <!-- Dimensions -->
+                            <line x1="320" y1="60" x2="320" y2="250" stroke="#e53935" stroke-width="1" />
+                            <line x1="315" y1="60" x2="325" y2="60" stroke="#e53935" stroke-width="1" />
+                            <line x1="315" y1="250" x2="325" y2="250" stroke="#e53935" stroke-width="1" />
+                            <text x="330" y="160" font-size="10" fill="#e53935" font-weight="bold" transform="rotate(90 330,160)">Total Depth: ~1.5m - 3.0m</text>
+
+                            <line x1="100" y1="265" x2="300" y2="265" stroke="#e53935" stroke-width="1" />
+                            <line x1="100" y1="260" x2="100" y2="270" stroke="#e53935" stroke-width="1" />
+                            <line x1="300" y1="260" x2="300" y2="270" stroke="#e53935" stroke-width="1" />
+                            <text x="150" y="285" font-size="10" fill="#e53935" font-weight="bold">Diameter: ~1.0m - 1.5m</text>
+                            
+                            <!-- Inflow Pipe -->
+                            <rect x="25" y="70" width="85" height="15" fill="#3498db" />
+                            <text x="25" y="65" font-size="8" fill="#3498db" font-weight="bold">Storm Inflow</text>
+                        </svg>
+                    </div>
+                    <h4>Design Prompts & Insights</h4>
+                    <div id="promptsList" class="prompts-list">
+                        <!-- Dynamic prompts -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    let currentChart = null;
+
+    function calculate() {
+        // 1. Units Pre-processing
+        const area = parseFloat(document.getElementById('catchmentArea').value) || 0;
+        const rainAnnual = parseFloat(document.getElementById('annualRainfall').value) || 0;
+        const coeff = parseFloat(document.getElementById('surfaceType').value) || 0;
+        const infiltration = parseFloat(document.getElementById('soilInfiltration').value) || 0;
+        const firstFlushMm = parseFloat(document.getElementById('firstFlush').value) || 0;
+        const numEvents = parseFloat(document.getElementById('numEvents').value) || 0;
+        const filterEff = parseFloat(document.getElementById('filterEff').value) || 0;
+        const dryPeriod = parseFloat(document.getElementById('dryPeriod').value) || 0;
+        const dailyDemand = parseFloat(document.getElementById('dailyDemand').value) || 0;
+        const voidRatio = parseFloat(document.getElementById('voidRatio').value) || 0;
+
+        const R_annual_m = rainAnnual / 1000;
+        const F_event_m = firstFlushMm / 1000;
+        const filterEffDec = filterEff / 100;
+        const voidRatioDec = voidRatio / 100;
+
+        // 2. Annual Harvesting Potential Logic
+        const V_theo = area * R_annual_m; // m3
+        const V_runoff = V_theo * coeff; // m3
+        const V_ff_loss = area * F_event_m * numEvents * coeff; // m3
+        const V_prefilter = Math.max(0, V_runoff - V_ff_loss); // m3
+        const V_harvest_annual = V_prefilter * filterEffDec; // m3
+        const harvestLiters = V_harvest_annual * 1000;
+
+        // 3. Storage Capacity Logic
+        const V_storage = (dryPeriod * dailyDemand) / 1000; // m3
+        const storageLiters = V_storage * 1000;
+
+        const storageNoteText = harvestLiters >= storageLiters 
+            ? "Annual yield is SUFFICIENT to support this tank size." 
+            : "Annual yield is INSUFFICIENT for the requested storage days.";
+
+        // 4. Groundwater Recharge Logic (Design Storm 50mm)
+        const R_storm = 0.05; // 50mm
+        const T_storm = 1; // 1 hour
+        const A_pit = 4; // 4 m2 bottom area assumed
+        
+        const V_storm = area * R_storm * coeff;
+        const Q_perc_storm = (infiltration / 1000) * A_pit * T_storm;
+        const V_pit = Math.max(0, (V_storm - Q_perc_storm) / voidRatioDec);
+
+        // Update KPIs
+        document.getElementById('kpiHarvest').innerText = Math.round(harvestLiters).toLocaleString();
+        document.getElementById('kpiStorage').innerText = Math.round(storageLiters).toLocaleString();
+        document.getElementById('kpiPit').innerText = V_pit.toFixed(2);
+        document.getElementById('kpiRate').innerText = infiltration;
+        document.getElementById('storageNote').innerText = storageNoteText;
+
+        // Update Chart
+        updateChart(V_harvest_annual, (V_runoff - V_harvest_annual), (V_theo - V_runoff));
+
+        // Update Guidance
+        updateGuidance(harvestLiters, infiltration);
+    }
+
+    function updateChart(harvested, losses, uncollected) {
+        const ctx = document.getElementById('fateChart').getContext('2d');
+        
+        if (currentChart) {
+            currentChart.destroy();
+        }
+
+        currentChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Harvested (m³)', 'Flush & Filter Loss (m³)', 'Uncollected/Surface Loss (m³)'],
+                datasets: [{
+                    data: [harvested.toFixed(1), losses.toFixed(1), Math.max(0, uncollected).toFixed(1)],
+                    backgroundColor: ['#0077b6', '#fbc02d', '#e53935'],
+                    borderWidth: 2,
+                    borderColor: 'rgba(255, 255, 255, 0.5)'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { font: { size: 10 }, color: '#2c3e50' }
+                    }
+                },
+                cutout: '70%'
+            }
+        });
+    }
+
+    function updateGuidance(yield, infiltration) {
+        const strategyText = document.getElementById('strategyText');
+        const promptsList = document.getElementById('promptsList');
+        promptsList.innerHTML = '';
+
+        let strategy = "";
+        let prompts = [];
+
+        if (yield > 50000 && infiltration < 10) {
+            strategy = "System should prioritize Large Storage for reuse, as soil infiltration is very low. Harvesting potential is significant.";
+            prompts = [
+                "Diagram: 'Roof-to-Tank-to-Table' fully integrated reuse process flow.",
+                "Detail: Multi-stage Sand Filter section with graded gravel and charcoal layers.",
+                "Diagram: Detailed First Flush Diverter with float-ball mechanism."
+            ];
+        } else if (infiltration > 40) {
+            strategy = "Ideal site for direct groundwater recharge. High soil capacity allows minimal storage with maximum infiltration focus.";
+            prompts = [
+                "Infographic: Infiltration Well cross-section with perforated casing and geotextile wrap.",
+                "Diagram: Recharge Trench filled with 40mm graded blue metal aggregate.",
+                "Process: Cross-section visualization of water movement from recharge point into the vadose zone."
+            ];
+        } else if (infiltration <= 40 && infiltration >= 10) {
+            strategy = "Balanced Site. Optimized for a combination of moderate storage for daily use and an overflow recharge pit for groundwater replenishment.";
+            prompts = [
+                "Design: Hybrid Storage and Recharge System layout.",
+                "Detail: Overflow junction box directing excess water to a soakaway pit.",
+                "Diagram: Dual-chambered RWH system (filtered storage + recharge)."
+            ];
+        } else if (infiltration < 5) {
+            strategy = "Critical Limitation. Recharge pit MUST include a high-volume overflow. Standard pits are inefficient; use shallow trenches or dry wells to maximize surface area.";
+            prompts = [
+                "Diagram: Recharge Trench with integrated Emergency Overflow Bypass.",
+                "Alert: Infographic highlighting 'Soil Strata Limitations' and impermeable clay warning.",
+                "Design: Horizontal infiltration gallery to distribute load over a wider area."
+            ];
+        } else {
+            strategy = "Standard Site Configuration. Follow localized harvesting guidelines with primary focus on daily use offset.";
+            prompts = [
+                "Diagram: Standard Rooftop RWH layout.",
+                "Checklist: Seasonal maintenance points for gutters and filter mesh."
+            ];
+        }
+
+        strategyText.innerText = strategy;
+        prompts.forEach(p => {
+            const div = document.createElement('div');
+            div.className = 'prompt-item';
+            div.innerText = p;
+            promptsList.appendChild(div);
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const inputs = document.querySelectorAll('input, select');
+        inputs.forEach(input => {
+            input.addEventListener('change', calculate);
+            input.addEventListener('input', calculate); // For real-time typing response
+        });
+        
+        // Initial calculation
+        calculate();
+    });
+</script>
+
+</body>
+</html>

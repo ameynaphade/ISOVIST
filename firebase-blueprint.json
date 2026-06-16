@@ -1,0 +1,106 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user information and progress",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "photoURL": { "type": "string", "format": "uri" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "mobile": { "type": "string" },
+        "instituteName": { "type": "string" },
+        "currentModule": { "type": "string" },
+        "lastActive": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Enrollment": {
+      "title": "Module Enrollment",
+      "description": "Tracks which modules a user is enrolled in",
+      "type": "object",
+      "properties": {
+        "moduleId": { "type": "string" },
+        "enrolledAt": { "type": "string", "format": "date-time" },
+        "completedSessions": { "type": "array", "items": { "type": "string" } },
+        "openedResources": { "type": "array", "items": { "type": "string" } },
+        "assessmentMark": { "type": "number" }
+      },
+      "required": ["moduleId", "enrolledAt"]
+    },
+    "CalculationResult": {
+      "title": "Calculator Result",
+      "description": "Stores individual calculator tool results for Master Report aggregation",
+      "type": "object",
+      "properties": {
+        "moduleId": { "type": "string" },
+        "calculatorName": { "type": "string" },
+        "efficiency": { "type": "number" },
+        "inputs": { 
+          "type": "array", 
+          "items": { 
+            "type": "object",
+            "properties": {
+              "parameter": { "type": "string" },
+              "value": { "type": "string" },
+              "unit": { "type": "string" }
+            }
+          } 
+        },
+        "results": { 
+          "type": "array", 
+          "items": { 
+            "type": "object",
+            "properties": {
+              "metric": { "type": "string" },
+              "value": { "type": "string" },
+              "remark": { "type": "string" }
+            }
+          } 
+        },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["moduleId", "calculatorName", "efficiency"]
+    },
+    "CertificateRequest": {
+      "title": "Certificate Request",
+      "description": "Request for a module completion certificate",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "moduleId": { "type": "string" },
+        "moduleTitle": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "requestedAt": { "type": "string", "format": "date-time" },
+        "approvedAt": { "type": "string", "format": "date-time" },
+        "rejectionReason": { "type": "string" }
+      },
+      "required": ["userId", "moduleId", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "User profile document"
+    },
+    "/users/{uid}/enrollments/{moduleId}": {
+      "schema": "Enrollment",
+      "description": "User's enrolled modules and progress"
+    },
+    "/users/{uid}/calculationResults/{resultId}": {
+      "schema": "CalculationResult",
+      "description": "Historical calculation results for the user"
+    },
+    "/certificateRequests/{requestId}": {
+      "schema": "CertificateRequest",
+      "description": "Global collection of certificate requests"
+    }
+  }
+}

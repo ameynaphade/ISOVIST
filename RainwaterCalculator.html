@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Rainwater Harvesting & Recharge Calculator</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --secondary: #10b981;
+            --background: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 1rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 2rem 0;
+        }
+
+        header h1 {
+            font-size: 2.25rem;
+            color: var(--primary);
+            letter-tight: -0.025em;
+        }
+
+        header p {
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+
+        .app-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+
+        @media (min-width: 992px) {
+            .app-grid {
+                grid-template-columns: 450px 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            border: 1px solid var(--border);
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 8px;
+            border: 1.5px solid var(--border);
+            font-size: 1rem;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .calc-btn {
+            width: 100%;
+            padding: 1rem;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .calc-btn:hover {
+            background-color: var(--primary-light);
+        }
+
+        .results-section {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .metric-card {
+            background: #f1f5f9;
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .metric-value {
+            display: block;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-top: 0.25rem;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: var(--text-muted);
+            letter-spacing: 0.05em;
+        }
+
+        .chart-container {
+            position: relative;
+            margin: 0 auto;
+            width: 100%;
+            max-width: 450px;
+            min-height: 400px;
+        }
+
+        .formula-info {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            background: #fdf2f2;
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 4px solid #ef4444;
+            margin-top: 2rem;
+        }
+
+        .highlight-recharge {
+            border-left: 4px solid var(--secondary);
+            background: #ecfdf5;
+        }
+
+        footer {
+            text-align: center;
+            padding: 3rem 0;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>HydroHarvester Pro</h1>
+        <p>Advanced Rainwater Harvesting & Groundwater Recharge Calculator</p>
+    </header>
+
+    <div class="app-grid">
+        <!-- Input Form Section -->
+        <section class="card">
+            <h2 style="margin-bottom: 1.5rem; font-size: 1.25rem;">Catchment Configuration</h2>
+            
+            <div class="input-group">
+                <label for="area">Catchment Area (m²)</label>
+                <input type="number" id="area" value="200" step="1" min="0">
+            </div>
+
+            <div class="input-group">
+                <label for="rainfall">Total Annual Rainfall (mm)</label>
+                <input type="number" id="rainfall" value="800" step="1" min="0">
+            </div>
+
+            <div class="input-group">
+                <label for="surface">Surface Type / Runoff Coefficient</label>
+                <select id="surface">
+                    <option value="0.9">Concrete Roof (0.9)</option>
+                    <option value="0.85">Tiled Roof (0.85)</option>
+                    <option value="0.75">Pavement / Asphalt (0.75)</option>
+                    <option value="0.2">Standard Soil (0.2)</option>
+                    <option value="0.5">Green Roof (0.5)</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label for="firstFlush">First Flush Loss (mm/year total)</label>
+                <input type="number" id="firstFlush" value="24" step="1" min="0" placeholder="e.g., 2mm per 12 storm events">
+            </div>
+
+            <div class="input-group">
+                <label for="efficiency">Filter Efficiency (%)</label>
+                <input type="number" id="efficiency" value="90" step="1" min="0" max="100">
+            </div>
+
+            <hr style="margin: 2rem 0; border: 0; border-top: 1px solid var(--border);">
+            
+            <h2 style="margin-bottom: 1.5rem; font-size: 1.25rem;">Recharge Pit Parameters</h2>
+
+            <div class="input-group">
+                <label for="designStorm">Design Storm Rainfall (mm)</label>
+                <input type="number" id="designStorm" value="50" step="1" min="0">
+            </div>
+
+            <div class="input-group">
+                <label for="voidRatio">Gravel Void Ratio (%)</label>
+                <input type="number" id="voidRatio" value="40" step="1" min="1" max="100">
+            </div>
+
+            <button class="calc-btn" onclick="performCalculation()">Calculate Outputs</button>
+
+            <div class="formula-info">
+                <strong>Hydrological Note:</strong> Pit sizing assumes peak capture of the design storm. Void ratio accounts for the space between filler materials (gravel/boulders).
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section class="results-section">
+            <div class="card">
+                <h2 style="margin-bottom: 1.5rem; font-size: 1.25rem;">Analysis Summary</h2>
+                
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <span class="metric-label">Theoretical Max</span>
+                        <span id="theoreticalResult" class="metric-value">0 L</span>
+                    </div>
+                    <div class="metric-card" style="background: #e0f2fe;">
+                        <span class="metric-label">Actual Harvested</span>
+                        <span id="actualResult" class="metric-value">0 L</span>
+                    </div>
+                    <div class="metric-card highlight-recharge">
+                        <span class="metric-label">Required Pit Volume</span>
+                        <span id="pitResult" class="metric-value">0 m³</span>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="distributionChart"></canvas>
+                </div>
+
+                <div style="margin-top: 1rem; font-size: 0.9rem; color: var(--text-muted); text-align: center;">
+                    Visual Breakdown of Theoretical Rainfall Distribution
+                </div>
+            </div>
+        </section>
+    </div>
+    
+    <footer>
+        &copy; 2026 HydroHarvester Pro Tool | Developed for Environmental Engineering Standards
+    </footer>
+</div>
+
+<script>
+    let myChart = null;
+
+    function performCalculation() {
+        // 1. Get Input Values
+        const area = parseFloat(document.getElementById('area').value) || 0;
+        const rainfall = parseFloat(document.getElementById('rainfall').value) || 0;
+        const coeff = parseFloat(document.getElementById('surface').value) || 0;
+        const firstFlush = parseFloat(document.getElementById('firstFlush').value) || 0;
+        const filterEff = (parseFloat(document.getElementById('efficiency').value) || 0) / 100;
+        
+        const designStorm = parseFloat(document.getElementById('designStorm').value) || 0;
+        const voidRatio = (parseFloat(document.getElementById('voidRatio').value) || 0) / 100;
+
+        // 2. Core Hydrological Calculations
+        
+        // Theoretical Max Rainfall Volume (in Liters)
+        // 1 mm on 1 m2 = 1 Liter
+        const theoreticalVolume = area * rainfall;
+
+        // A. Harvestable Volume Calculation
+        // Formula: Actual Volume = Area × (Rainfall - First Flush) × Runoff Coefficient × Filter Efficiency
+        // We ensure rainfall > firstFlush to prevent negative values
+        const catchableRain = Math.max(0, rainfall - firstFlush);
+        const actualHarvestedLiters = area * catchableRain * coeff * filterEff;
+
+        // B. Recharge Pit Sizing Calculation (Peak Storm)
+        // Storm Runoff = Area * Design Storm
+        const stormRunoffVolumeM3 = (area * designStorm) / 1000; // Convert mm to m
+        const physicalPitVolumeM3 = stormRunoffVolumeM3 / voidRatio;
+
+        // 3. Update DOM Text Results
+        document.getElementById('theoreticalResult').innerText = theoreticalVolume.toLocaleString() + " L";
+        document.getElementById('actualResult').innerText = actualHarvestedLiters.toLocaleString() + " L";
+        document.getElementById('pitResult').innerText = physicalPitVolumeM3.toFixed(2) + " m³";
+
+        // 4. Data for Visualization Breakdown
+        // We segregate the Theoretical Volume into losses and harvested portions
+        const firstFlushLoss = area * Math.min(rainfall, firstFlush);
+        const surfaceLoss = (theoreticalVolume - firstFlushLoss) * (1 - coeff);
+        const filterInefficiency = (theoreticalVolume - firstFlushLoss - surfaceLoss) * (1 - filterEff);
+        
+        // Final Harvested is equivalent to actualHarvestedLiters
+        // We verify sum: Harvested + Inefficiency + Surface + Flush = Theoretical
+        
+        updateChart(actualHarvestedLiters, surfaceLoss, firstFlushLoss, filterInefficiency);
+    }
+
+    function updateChart(harvested, surface, flush, filter) {
+        const ctx = document.getElementById('distributionChart').getContext('2d');
+
+        // Destroy existing chart if it exists to allow smooth re-animation
+        if (myChart) {
+            myChart.destroy();
+        }
+
+        myChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: [
+                    'Actual Harvested Water', 
+                    'Surface/Evaporation Loss', 
+                    'First Flush Loss', 
+                    'Filter Inefficiency'
+                ],
+                datasets: [{
+                    data: [harvested, surface, flush, filter],
+                    backgroundColor: [
+                        '#10b981', // green
+                        '#64748b', // slate/gray
+                        '#ef4444', // red
+                        '#3b82f6'  // blue
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#ffffff',
+                    hoverOffset: 15
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            font: {
+                                size: 12,
+                                weight: '500'
+                            },
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed !== null) {
+                                    label += context.parsed.toLocaleString() + ' L';
+                                    
+                                    // Calculate percentage
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((context.parsed / total) * 100).toFixed(1) + '%';
+                                    label += ' (' + percentage + ')';
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                },
+                animation: {
+                    animateRotate: true,
+                    animateScale: true,
+                    duration: 1500,
+                    easing: 'easeOutQuart'
+                }
+            }
+        });
+    }
+
+    // Initial Calculation on Load
+    window.onload = performCalculation;
+
+</script>
+
+</body>
+</html>

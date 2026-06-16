@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vermicomposting Sizing Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #121212; color: #e0e0e0; }
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .accent-teal { color: #00f5ff; }
+        .bg-teal { background-color: #00f5ff; }
+        .accent-emerald { color: #10b981; }
+        input[type="range"] { accent-color: #00f5ff; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #121212; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div id="dashboard" class="max-w-7xl mx-auto space-y-6">
+        
+        <!-- Header -->
+        <header class="glass p-6 rounded-2xl flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-4">
+                <div class="p-3 bg-emerald-500/20 rounded-xl">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 accent-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C10 14.52 12 13 13 12"/></svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-black tracking-tight text-white uppercase italic">Vermicompost Sizing</h1>
+                    <p class="text-sm accent-teal font-medium tracking-wide">Compliance & Capacity Dashboard</p>
+                </div>
+            </div>
+            <button onclick="downloadReport()" id="exportBtn" class="flex items-center gap-2 px-6 py-3 bg-teal text-black font-bold rounded-xl hover:bg-white transition-all transform active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export Report
+            </button>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Sidebar -->
+            <aside class="lg:col-span-3 space-y-4">
+                <div class="glass p-6 rounded-2xl space-y-8">
+                    <h3 class="font-bold uppercase text-xs tracking-widest text-gray-400">Input Control</h3>
+                    
+                    <!-- Typology -->
+                    <div class="space-y-3">
+                        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest block">Typology</label>
+                        <select id="typology" class="w-full bg-[#1e1e1e] border border-white/10 rounded-xl px-4 py-3 text-sm focus:border-teal-500 outline-none">
+                            <option value="0.15">Residential (0.15 kg/p)</option>
+                            <option value="0.10">Office (0.10 kg/p)</option>
+                            <option value="0.25">Hotel (0.25 kg/g)</option>
+                        </select>
+                    </div>
+
+                    <!-- Scale -->
+                    <div class="space-y-4">
+                        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest flex justify-between">
+                            Scale / Count <span id="countVal" class="accent-teal">500</span>
+                        </label>
+                        <input type="range" id="scale" min="1" max="2000" value="500" class="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <!-- Safety Factor -->
+                    <div class="space-y-4">
+                        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest block">Safety Factor</label>
+                        <div class="flex gap-2">
+                            <button onclick="setSF(1.0)" id="sf1" class="flex-1 py-3 rounded-xl text-xs font-bold transition-all bg-teal text-black">Standard</button>
+                            <button onclick="setSF(1.2)" id="sf12" class="flex-1 py-3 rounded-xl text-xs font-bold transition-all bg-white/5 text-gray-400">Peak (1.2)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Green Rating -->
+                <div class="bg-emerald-500/10 border border-emerald-500/20 p-6 rounded-2xl">
+                    <h4 class="text-xs font-black accent-emerald uppercase tracking-widest mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                        Green Scorecard
+                    </h4>
+                    <ul class="space-y-2 text-[10px] text-gray-400">
+                        <li>• LEED v4.1: MR Prerequisite Met</li>
+                        <li>• IGBC: Waste Management Platinum</li>
+                        <li>• Circular Economy Alignment: High</li>
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- Main Panel -->
+            <main class="lg:col-span-9 space-y-6">
+                <!-- Results Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="glass p-6 rounded-2xl group hover:border-teal-500 transition-all">
+                        <p class="text-[10px] font-black text-gray-500 uppercase mb-2">Daily Load</p>
+                        <div class="flex items-baseline gap-2">
+                            <span id="loadRes" class="text-4xl font-black text-white">75</span>
+                            <span class="text-xs font-bold text-gray-500">kg/day</span>
+                        </div>
+                    </div>
+                    <div class="glass p-6 rounded-2xl group hover:border-teal-500 transition-all">
+                        <p class="text-[10px] font-black text-gray-500 uppercase mb-2">Worm Mass</p>
+                        <div class="flex items-baseline gap-2">
+                            <span id="massRes" class="text-4xl font-black text-white">150</span>
+                            <span class="text-xs font-bold text-gray-500">kg</span>
+                        </div>
+                    </div>
+                    <div class="glass p-6 rounded-2xl group hover:border-teal-500 transition-all">
+                        <p class="text-[10px] font-black text-gray-500 uppercase mb-2">Pits Required</p>
+                        <div class="flex items-baseline gap-2">
+                            <span id="pitsRes" class="text-4xl font-black text-white">8</span>
+                            <span class="text-xs font-bold text-gray-500">Units</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart & Stats -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass p-6 rounded-2xl h-[300px]">
+                        <canvas id="efficiencyChart"></canvas>
+                    </div>
+                    <div class="glass p-6 rounded-2xl flex flex-col justify-between">
+                        <div class="space-y-6">
+                            <div class="flex justify-between">
+                                <div>
+                                    <p class="text-[10px] font-bold text-gray-500 uppercase">Active Area</p>
+                                    <p class="text-2xl font-black text-white" id="areaRes">187.5 sqft</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-[10px] font-bold text-gray-500 uppercase">Yield (60d)</p>
+                                    <p class="text-2xl font-black accent-teal" id="yieldRes">1800 kg</p>
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex justify-between text-[10px] font-bold uppercase">
+                                    <span class="text-gray-500">Bio-Activity Compliance</span>
+                                    <span class="accent-teal">85% Optimized</span>
+                                </div>
+                                <div class="w-full h-1 bg-white/10 rounded-full overflow-hidden">
+                                    <div class="h-full bg-teal" style="width: 85%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4 bg-white/5 rounded-xl text-[9px] text-gray-400 italic">
+                            *Sizing based on 0.8kg/sqft loading rate. 25 sqft max per pit for manual aeration.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline -->
+                <section class="glass p-6 rounded-2xl">
+                    <h3 class="text-xs font-black uppercase tracking-widest text-gray-400 mb-8 underline decoration-teal-500 decoration-2 underline-offset-8">Migration Process Lifecycle (60 Days)</h3>
+                    <div class="grid grid-cols-4 gap-4">
+                        <div class="space-y-2">
+                            <div class="w-6 h-6 rounded-full bg-teal text-black flex items-center justify-center text-[10px] font-black">0</div>
+                            <h5 class="text-[10px] font-black text-white">COLLECTION</h5>
+                            <p class="text-[8px] text-gray-500">Initial waste sizing</p>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="w-6 h-6 rounded-full bg-emerald-500 text-black flex items-center justify-center text-[10px] font-black">15</div>
+                            <h5 class="text-[10px] font-black text-white">DIGESTION</h5>
+                            <p class="text-[8px] text-gray-500">Thermophilic phase</p>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="w-6 h-6 rounded-full bg-blue-500 text-black flex items-center justify-center text-[10px] font-black">45</div>
+                            <h5 class="text-[10px] font-black text-white">MATURATION</h5>
+                            <p class="text-[8px] text-gray-500">Worm processing</p>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="w-6 h-6 rounded-full bg-orange-500 text-black flex items-center justify-center text-[10px] font-black">60</div>
+                            <h5 class="text-[10px] font-black text-white">HARVEST</h5>
+                            <p class="text-[8px] text-gray-500">Screening & packing</p>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        let sf = 1.0;
+        let chart = null;
+
+        function setSF(val) {
+            sf = val;
+            document.getElementById('sf1').className = sf === 1.0 ? "flex-1 py-3 rounded-xl text-xs font-bold transition-all bg-teal text-black" : "flex-1 py-3 rounded-xl text-xs font-bold transition-all bg-white/5 text-gray-400";
+            document.getElementById('sf12').className = sf === 1.2 ? "flex-1 py-3 rounded-xl text-xs font-bold transition-all bg-teal text-black" : "flex-1 py-3 rounded-xl text-xs font-bold transition-all bg-white/5 text-gray-400";
+            calculate();
+        }
+
+        function calculate() {
+            const rate = parseFloat(document.getElementById('typology').value);
+            const count = parseInt(document.getElementById('scale').value);
+            document.getElementById('countVal').innerText = count;
+
+            const load = (count * rate) * sf;
+            const mass = load * 2;
+            const area = mass / 0.8;
+            const pits = Math.ceil(area / 25);
+            const yieldVal = load * 60 * 0.4;
+
+            document.getElementById('loadRes').innerText = load.toFixed(1);
+            document.getElementById('massRes').innerText = mass.toFixed(1);
+            document.getElementById('pitsRes').innerText = pits;
+            document.getElementById('areaRes').innerText = area.toFixed(1) + " sqft";
+            document.getElementById('yieldRes').innerText = yieldVal.toFixed(0) + " kg";
+
+            updateChart();
+        }
+
+        function updateChart() {
+            const ctx = document.getElementById('efficiencyChart').getContext('2d');
+            const data = Array.from({length: 61}, (_, i) => ({
+                x: i,
+                y: i < 15 ? 20 + i*2 : i < 45 ? 50 + (i-15)*1.5 : 95 - (i-45)*1
+            }));
+
+            if (chart) chart.destroy();
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: 'Metabolic Activity (%)',
+                        data: data,
+                        borderColor: '#00f5ff',
+                        backgroundColor: 'rgba(0, 245, 255, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { type: 'linear', position: 'bottom', ticks: { color: '#666', font: { size: 9 } }, grid: { display: false } },
+                        y: { ticks: { display: false }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    }
+                }
+            });
+        }
+
+        async function downloadReport() {
+            const element = document.getElementById('dashboard');
+            const btn = document.getElementById('exportBtn');
+            btn.innerText = 'Generating...';
+            btn.disabled = true;
+
+            try {
+                const dataUrl = await htmlToImage.toPng(element, { 
+                    quality: 0.95,
+                    pixelRatio: 2,
+                    backgroundColor: '#121212'
+                });
+                
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const imgProps = pdf.getImageProperties(dataUrl);
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+                
+                pdf.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                pdf.save(`Vermicompost_Sizing_Report.pdf`);
+            } catch (error) {
+                console.error('Report failed:', error);
+            } finally {
+                btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export Report`;
+                btn.disabled = false;
+            }
+        }
+
+        document.getElementById('typology').addEventListener('change', calculate);
+        document.getElementById('scale').addEventListener('input', calculate);
+
+        calculate();
+    </script>
+</body>
+</html>

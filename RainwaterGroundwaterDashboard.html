@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Rainwater & Groundwater Recharge Dashboard</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --accent-blue: #38bdf8;
+            --accent-teal: #2dd4bf;
+            --accent-yellow: #fbbf24;
+            --accent-red: #f87171;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.1) 0, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(45, 212, 191, 0.1) 0, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+
+        @media (min-width: 1024px) {
+            .container {
+                grid-template-columns: 350px 1fr;
+            }
+        }
+
+        /* Glassmorphism Classes */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+        }
+
+        header {
+            grid-column: 1 / -1;
+            padding: 24px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(to right, var(--accent-blue), var(--accent-teal));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Left Pane: Inputs */
+        .sidebar {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .sidebar h2 {
+            font-size: 1.1rem;
+            color: var(--accent-teal);
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+        }
+
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .input-group label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .input-group label .unit {
+            color: var(--accent-blue);
+        }
+
+        input, select {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: #fff;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+        }
+
+        /* Tooltip style hack */
+        .input-group label[title]:after {
+            content: ' ⓘ';
+            font-size: 0.7rem;
+            cursor: help;
+            opacity: 0.6;
+        }
+
+        /* Main Dashboard */
+        .dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* KPI Row */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .kpi-card {
+            padding: 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: transform 0.3s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-blue);
+        }
+
+        .kpi-card .value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin: 8px 0;
+            color: #fff;
+        }
+
+        .kpi-card .label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+        }
+
+        .kpi-card .sub-label {
+            font-size: 0.6rem;
+            color: var(--accent-teal);
+            font-style: italic;
+        }
+
+        /* Chart Section */
+        .middle-row {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+
+        @media (min-width: 1280px) {
+            .middle-row {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .chart-container {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 450px;
+        }
+
+        .chart-wrapper {
+            width: 100%;
+            height: 320px;
+            position: relative;
+        }
+
+        .chart-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Suggestion Section */
+        .guidance-section {
+            padding: 24px;
+        }
+
+        .guidance-section h3 {
+            font-size: 1.1rem;
+            margin-bottom: 16px;
+            color: var(--accent-teal);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .suggestion-box {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .suggestion-box {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .suggestion-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px dashed var(--glass-border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .suggestion-card div h4 {
+            font-size: 0.85rem;
+            color: var(--accent-blue);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .suggestion-card p {
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: var(--text-muted);
+        }
+
+        .visual-prompt {
+            margin-top: 12px;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: var(--accent-yellow);
+        }
+
+        footer {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px 0;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>ISOVIST HYDRO-ENGINEER 2.0</h1>
+            <p>Advanced Rainwater & Groundwater Recharge Dashboard</p>
+        </header>
+
+        <!-- Sidebar: Inputs -->
+        <aside class="sidebar glass">
+            <h2>Site Configuration</h2>
+            
+            <div class="input-section">
+                <div class="input-group">
+                    <label title="Available area for rain collection">Catchment Area <span class="unit">m²</span></label>
+                    <input type="number" id="catchmentArea" value="200">
+                </div>
+                <div class="input-group">
+                    <label title="Average historical annual rainfall">Annual Rainfall <span class="unit">mm</span></label>
+                    <input type="number" id="annualRainfall" value="800">
+                </div>
+                <div class="input-group">
+                    <label title="Material of the surface affects runoff efficiency">Surface Type</label>
+                    <select id="surfaceType">
+                        <option value="0.85">Tiled Roof (0.85)</option>
+                        <option value="0.80">Concrete Roof (0.80)</option>
+                        <option value="0.85">Asphalt Pavement (0.85)</option>
+                        <option value="0.60">Brick Pavement (0.60)</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label title="Soil's ability to absorb water">Soil Infiltration Rate <span class="unit">mm/hr</span></label>
+                    <input type="number" id="soilInfiltration" value="25">
+                </div>
+            </div>
+
+            <h2>Accuracy Adjustments</h2>
+            <div class="input-section">
+                <div class="input-group">
+                    <label title="Amount diverted to clean the roof each storm">First Flush <span class="unit">mm</span></label>
+                    <input type="number" id="firstFlush" value="1">
+                </div>
+                <div class="input-group">
+                    <label title="Est. rain events for annual loss calculation">Rain Events / Yr</label>
+                    <input type="number" id="numEvents" value="30">
+                </div>
+                <div class="input-group">
+                    <label title="Efficiency of pre-tank filtering system">Filter Efficiency <span class="unit">%</span></label>
+                    <input type="number" id="filterEfficiency" value="90">
+                </div>
+            </div>
+
+            <h2>Design Parameters</h2>
+            <div class="input-section">
+                <div class="input-group">
+                    <label title="Days of backup supply desired">Dry Period Storage <span class="unit">Days</span></label>
+                    <input type="number" id="targetDays" value="10">
+                </div>
+                <div class="input-group">
+                    <label title="Daily requirement for user activities">Daily Demand <span class="unit">Liters</span></label>
+                    <input type="number" id="dailyDemand" value="500">
+                </div>
+                <div class="input-group">
+                    <label title="Space between filling material in recharge pit">Pit Void Ratio <span class="unit">%</span></label>
+                    <input type="number" id="voidRatio" value="40">
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content: Dashboard -->
+        <main class="dashboard">
+            
+            <!-- KPI Cards -->
+            <div class="kpi-row">
+                <div class="kpi-card glass">
+                    <span class="label">Annual Harvesting Potential</span>
+                    <span class="value" id="kpi-annual-potential">0 L</span>
+                    <span class="sub-label">Filtered Yield</span>
+                </div>
+                <div class="kpi-card glass">
+                    <span class="label">Recommended Storage</span>
+                    <span class="value" id="kpi-recommended-storage">0 L</span>
+                    <span class="sub-label" id="yield-sufficiency">Checking Yield...</span>
+                </div>
+                <div class="kpi-card glass">
+                    <span class="label">Event Recharge (Pit Vol)</span>
+                    <span class="value" id="kpi-pit-volume">0 m³</span>
+                    <span class="sub-label">50mm Storm Cap</span>
+                </div>
+                <div class="kpi-card glass">
+                    <span class="label">Max Soil Infiltration</span>
+                    <span class="value" id="kpi-recharge-rate">0 mm/hr</span>
+                    <span class="sub-label">Base Rate</span>
+                </div>
+            </div>
+
+            <!-- Chart Row -->
+            <div class="middle-row">
+                <div class="chart-container glass">
+                    <h3 class="chart-title">Annual Water Fate Breakdown</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="fateChart"></canvas>
+                    </div>
+                </div>
+                <div class="guidance-section glass">
+                    <h3>Engineering Insights</h3>
+                    <div class="suggestion-box" id="guidance-results">
+                        <!-- Dynamic Suggestions Here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Suggestion Detail (Visual Prompts) -->
+            <div class="guidance-section glass" style="margin-top: -8px;">
+                <h3>System Design Guidance & Visual Suggestions</h3>
+                <div class="suggestion-box" id="visual-suggestions">
+                    <!-- Dynamic Visual Descriptions -->
+                </div>
+            </div>
+
+        </main>
+
+        <footer>
+            ISOVIST HYDRO-ENGINEER 2.0 | CERTIFIED FOR PRELIMINARY SITE ASSESSMENT | &copy; 2026
+        </footer>
+    </div>
+
+    <script>
+        let myChart = null;
+
+        function calculate() {
+            // 1. Get Inputs
+            const A = parseFloat(document.getElementById('catchmentArea').value) || 0;
+            const R_annual = parseFloat(document.getElementById('annualRainfall').value) || 0;
+            const C = parseFloat(document.getElementById('surfaceType').value) || 0;
+            const I_soil = parseFloat(document.getElementById('soilInfiltration').value) || 0;
+
+            const F_event = parseFloat(document.getElementById('firstFlush').value) || 0;
+            const N_events = parseFloat(document.getElementById('numEvents').value) || 0;
+            const Filter_Eff = (parseFloat(document.getElementById('filterEfficiency').value) || 0) / 100;
+
+            const Target_Days = parseFloat(document.getElementById('targetDays').value) || 0;
+            const D_daily = parseFloat(document.getElementById('dailyDemand').value) || 0;
+            const Void_Ratio = (parseFloat(document.getElementById('voidRatio').value) || 0) / 100;
+
+            // 2. Mathematical Models
+            
+            // Total Annual Rain (Theoretical)
+            const V_theo = A * (R_annual / 1000); 
+
+            // Runoff before losses
+            const V_runoff = V_theo * C;
+
+            // First Flush Loss
+            const V_ff_loss = A * (F_event / 1000) * N_events * C;
+
+            // Available Pre-filtering
+            let V_prefilter = V_runoff - V_ff_loss;
+            if (V_prefilter < 0) V_prefilter = 0;
+
+            // Actual Annual Harvestable
+            const V_harvest_annual_m3 = V_prefilter * Filter_Eff;
+            const V_harvest_annual_liters = V_harvest_annual_m3 * 1000;
+
+            // Ideal Storage Volume
+            const V_storage_m3 = (Target_Days * D_daily) / 1000;
+            const V_storage_liters = V_storage_m3 * 1000;
+
+            // Ground Recharge (Event Based)
+            const R_storm = 0.05; // 50mm
+            const T_storm = 1; // 1 hour
+            const A_pit = 4; // assumed 4m2 pit area
+            
+            const V_storm = A * R_storm * C;
+            const Q_perc_storm = (I_soil / 1000) * A_pit * T_storm;
+            const V_pit = (V_storm - Q_perc_storm) / Void_Ratio;
+
+            // 3. Update KPI UI
+            document.getElementById('kpi-annual-potential').innerText = V_harvest_annual_liters.toLocaleString(undefined, {maximumFractionDigits: 0}) + " L";
+            document.getElementById('kpi-recommended-storage').innerText = V_storage_liters.toLocaleString() + " L";
+            document.getElementById('kpi-pit-volume').innerText = (V_pit > 0 ? V_pit.toFixed(2) : "0.00") + " m³";
+            document.getElementById('kpi-recharge-rate').innerText = I_soil.toFixed(0) + " mm/hr";
+
+            const sufficiencyEl = document.getElementById('yield-sufficiency');
+            if (V_harvest_annual_liters >= V_storage_liters) {
+                sufficiencyEl.innerText = "Yield Sufficient for Storage";
+                sufficiencyEl.style.color = "var(--accent-teal)";
+            } else {
+                sufficiencyEl.innerText = "Yield Below Target Capacity";
+                sufficiencyEl.style.color = "var(--accent-red)";
+            }
+
+            // 4. Chart.js Fate Breakdown
+            const filterLoss = V_prefilter * (1 - Filter_Eff);
+            const surfaceLoss = V_theo - V_runoff;
+            
+            updateChart(V_harvest_annual_m3, (V_ff_loss + filterLoss), surfaceLoss);
+
+            // 5. Generative Design Logic
+            generateGuidance(V_harvest_annual_liters, I_soil);
+        }
+
+        function updateChart(harvested, losses, surface) {
+            const ctx = document.getElementById('fateChart').getContext('2d');
+            
+            if (myChart) {
+                myChart.destroy();
+            }
+
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Harvested Water', 'Flush & Filter Loss', 'Surface/Evap Loss'],
+                    datasets: [{
+                        data: [harvested, losses, surface],
+                        backgroundColor: ['#38bdf8', '#fbbf24', '#f87171'],
+                        borderColor: 'transparent',
+                        hoverOffset: 15
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#94a3b8',
+                                font: { size: 11, weight: '600' },
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let sum = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    let percentage = (context.raw / sum * 100).toFixed(1) + "%";
+                                    return context.label + ": " + context.raw.toFixed(2) + " m³ (" + percentage + ")";
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateGuidance(yield, infiltration) {
+            const resultsBox = document.getElementById('guidance-results');
+            const visualBox = document.getElementById('visual-suggestions');
+            
+            let suggestion = "";
+            let visual = "";
+            let prompt = "";
+
+            resultsBox.innerHTML = "";
+            visualBox.innerHTML = "";
+
+            if (yield > 50000 && infiltration < 10) {
+                suggestion = "High Harvest Potential & Low Infiltration: Priority should be given to large-scale on-site storage. High runoff volume coupled with poor drainage risk local flooding if not contained.";
+                visual = "Design a 'Roof-to-Tank-to-Table' series showing a high-capacity RCC storage tank beneath a gravity-fed sand filter. Illustrate first flush diversion as an automated ball-valve mechanism.";
+                prompt = "Prompt: 3D sectional diagram of a high-capacity residential RWH system, large storage tank under paved surface, multi-stage filtration units.";
+                addSuggestion(resultsBox, visualBox, "Prioritize Storage Over Recharge", suggestion, visual, prompt);
+            }
+
+            if (infiltration > 40) {
+                suggestion = "Ideal Ground Recharge Characteristics: The site infiltration rate supports direct sub-surface recharge. Minimal pre-storage needed for peak events as soil acts as the primary buffer.";
+                visual = "Construct an 'Infiltration Well' or 'Recharge Trench' diagram. Detail the graded aggregate layers (40mm boulders, 20mm gravel, coarse sand). Show plume movement through the vadose (unsaturated) zone.";
+                prompt = "Prompt: Cross-section infographic of an infiltration well, water percolating through gravel layers into deep soil strata, technical annotation.";
+                addSuggestion(resultsBox, visualBox, "Direct Recharge Candidate", suggestion, visual, prompt);
+            }
+
+            if (infiltration < 5) {
+                suggestion = "Critical Soil Limitations: Extremely tight soil detected. A standard pit is insufficient and will lead to overflow failure. Groundwater recharge must utilize lateral area rather than depth.";
+                visual = "Diagram a 'Shallow Recharge Trench' with an integrated 'Emergency Overflow Bypass' connected to the municipal drain. Infographic showing the limitation of clayey soil vs water absorption.";
+                prompt = "Prompt: Flowchart of a bypass drainage system for clayey soil, shallow infiltration trench, lateral water distribution pipes.";
+                addSuggestion(resultsBox, visualBox, "Soil Capacity Critical", suggestion, visual, prompt);
+            }
+
+            // Default Suggestion
+            if (resultsBox.innerHTML === "") {
+                suggestion = "Moderate Site Performance: Standard combined RWH and Recharge system recommended. Ensure filter maintenance every 6 months.";
+                visual = "Standard combined system schematic: Filter -> Tank -> Overflow -> Recharge Pit. Diagram of a simple 'Pop-up Filter' assembly.";
+                prompt = "Prompt: Engineering schematic of a holistic household water management system, dual output manifold.";
+                addSuggestion(resultsBox, visualBox, "Standard Balanced Design", suggestion, visual, prompt);
+            }
+        }
+
+        function addSuggestion(resBox, visBox, title, text, visualText, prompt) {
+            resBox.innerHTML += `
+                <div class="suggestion-card">
+                    <div>
+                        <h4>${title}</h4>
+                        <p>${text}</p>
+                    </div>
+                </div>
+            `;
+            visBox.innerHTML += `
+                <div class="suggestion-card">
+                    <div>
+                        <h4>Structural Vision</h4>
+                        <p>${visualText}</p>
+                        <div class="visual-prompt">${prompt}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            calculate();
+
+            // Attach listeners to all inputs
+            const inputs = document.querySelectorAll('input, select');
+            inputs.forEach(input => {
+                input.addEventListener('change', calculate);
+                input.addEventListener('input', calculate);
+            });
+        });
+
+    </script>
+</body>
+</html>
